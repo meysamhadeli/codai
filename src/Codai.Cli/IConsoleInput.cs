@@ -106,16 +106,29 @@ public sealed class SystemConsoleInput : IConsoleInput
 
     internal bool TryPaste(ConsoleKeyInfo key, ComposerBuffer editor)
     {
-        if (key.Key != ConsoleKey.V || !key.Modifiers.HasFlag(ConsoleModifiers.Control))
+        if (!TryTakePaste(key, out var text))
         {
             return false;
         }
-        var text = _pasteText ?? _readClipboard();
-        _pasteText = null;
         if (text is not null)
         {
             editor.InsertPaste(text);
         }
+        return true;
+    }
+
+    /// <summary>
+    /// Consumes a paste request (Ctrl+V or a bracketed paste) so any reader, the composer or an open dialog, can insert the text.
+    /// </summary>
+    internal bool TryTakePaste(ConsoleKeyInfo key, out string? text)
+    {
+        text = null;
+        if (key.Key != ConsoleKey.V || !key.Modifiers.HasFlag(ConsoleModifiers.Control))
+        {
+            return false;
+        }
+        text = _pasteText ?? _readClipboard();
+        _pasteText = null;
         return true;
     }
 

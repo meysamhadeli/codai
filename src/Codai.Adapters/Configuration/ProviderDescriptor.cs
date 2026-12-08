@@ -5,10 +5,10 @@ namespace Codai.Configuration;
 /// defaults and how to reach it.
 /// </summary>
 /// <param name="Name">Stable provider identifier used in configuration and on the command line.</param>
-/// <param name="DefaultBaseUrl">Endpoint used when the configuration supplies none.</param>
-/// <param name="DefaultModel">Model used when the configuration supplies none.</param>
+/// <param name="DefaultBaseUrl">Endpoint used when the configuration supplies none; empty when the user must supply one.</param>
+/// <param name="DefaultModel">Model used when the configuration supplies none; empty when the user must supply one.</param>
 /// <param name="WireFormat">Protocol the provider speaks.</param>
-/// <param name="RequiresApiKey">False for local runtimes that accept any credential.</param>
+/// <param name="RequiresApiKey">False when the server accepts requests without a credential.</param>
 public sealed record ProviderDescriptor(
     string Name,
     string DefaultBaseUrl,

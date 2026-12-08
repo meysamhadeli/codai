@@ -13,7 +13,7 @@ public class ProviderCatalogTests
             .Select(descriptor => descriptor.Name);
 
         openAiCompatible.Should().BeEquivalentTo(
-            ["openai", "ollama", "deepseek", "openrouter", "qwen", "mistral", "grok"]);
+            ["openai", "ollama", "openai-compatible", "deepseek", "openrouter", "qwen", "mistral", "grok"]);
     }
 
     [Fact]
@@ -23,12 +23,23 @@ public class ProviderCatalogTests
     }
 
     [Fact]
-    public void Ollama_is_the_only_provider_that_does_not_require_an_api_key()
+    public void Only_local_and_custom_endpoint_providers_do_not_require_an_api_key()
     {
         ProviderCatalog.All
             .Where(descriptor => !descriptor.RequiresApiKey)
             .Select(descriptor => descriptor.Name)
-            .Should().Equal(ProviderCatalog.Ollama);
+            .Should().BeEquivalentTo(ProviderCatalog.Ollama, ProviderCatalog.OpenAiCompatible, ProviderCatalog.AnthropicCompatible);
+    }
+
+    [Fact]
+    public void Custom_endpoint_providers_have_no_default_base_url_or_model()
+    {
+        foreach (var name in new[] { ProviderCatalog.OpenAiCompatible, ProviderCatalog.AnthropicCompatible })
+        {
+            var descriptor = ProviderCatalog.Get(name);
+            descriptor.DefaultBaseUrl.Should().BeEmpty();
+            descriptor.DefaultModel.Should().BeEmpty();
+        }
     }
 
     [Fact]
@@ -37,11 +48,13 @@ public class ProviderCatalogTests
         ProviderCatalog.All.Select(descriptor => descriptor.Name)
             .Should().OnlyHaveUniqueItems();
 
-        ProviderCatalog.All.Should().AllSatisfy(descriptor =>
-        {
-            descriptor.DefaultBaseUrl.Should().NotBeNullOrWhiteSpace();
-            descriptor.DefaultModel.Should().NotBeNullOrWhiteSpace();
-        });
+        ProviderCatalog.All
+            .Where(descriptor => descriptor.Name is not (ProviderCatalog.OpenAiCompatible or ProviderCatalog.AnthropicCompatible))
+            .Should().AllSatisfy(descriptor =>
+            {
+                descriptor.DefaultBaseUrl.Should().NotBeNullOrWhiteSpace();
+                descriptor.DefaultModel.Should().NotBeNullOrWhiteSpace();
+            });
     }
 }
 
@@ -135,6 +148,49 @@ public class ResolvedProviderOptionsTests
     public void EnsureUsable_allows_ollama_without_key()
     {
         var act = ResolvedProviderOptions.From(Options("ollama")).EnsureUsable;
+
+        act.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData("openai-compatible")]
+    [InlineData("anthropic-compatible")]
+    public void Custom_endpoint_providers_do_not_require_an_api_key(string provider)
+    {
+        var resolved = ResolvedProviderOptions.From(Options(provider, baseUrl: "http://127.0.0.1:8080/v1", model: "local-model"));
+
+        resolved.RequiresApiKey.Should().BeFalse();
+        resolved.Invoking(r => r.EnsureUsable()).Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData("openai-compatible")]
+    [InlineData("anthropic-compatible")]
+    public void Custom_endpoint_providers_require_a_base_url(string provider)
+    {
+        var resolved = ResolvedProviderOptions.From(Options(provider, model: "local-model"));
+
+        resolved.Invoking(r => r.EnsureUsable()).Should().Throw<ProviderConfigurationException>()
+            .WithMessage("*requires a base URL*ai_provider_config.base_url*");
+    }
+
+    [Theory]
+    [InlineData("openai-compatible")]
+    [InlineData("anthropic-compatible")]
+    public void Custom_endpoint_providers_require_a_model(string provider)
+    {
+        var resolved = ResolvedProviderOptions.From(Options(provider, baseUrl: "http://127.0.0.1:8080/v1", model: ""));
+
+        resolved.Invoking(r => r.EnsureUsable()).Should().Throw<ProviderConfigurationException>()
+            .WithMessage("*requires a model*ai_provider_config.model*");
+    }
+
+    [Fact]
+    public void Anthropic_compatible_client_is_created_without_key()
+    {
+        var resolved = ResolvedProviderOptions.From(Options("anthropic-compatible", baseUrl: "http://127.0.0.1:8080/v1", model: "local-model"));
+
+        var act = () => new Codai.Providers.Anthropic.AnthropicChatClient(resolved);
 
         act.Should().NotThrow();
     }

@@ -26,6 +26,12 @@ public static class ProviderCatalog
     /// <summary>Ollama (local).</summary>
     public const string Ollama = "ollama";
 
+    /// <summary>Any server implementing the OpenAI chat-completions API; the base URL is required.</summary>
+    public const string OpenAiCompatible = "openai-compatible";
+
+    /// <summary>Any server implementing the Anthropic Messages API; the base URL is required.</summary>
+    public const string AnthropicCompatible = "anthropic-compatible";
+
     /// <summary>DeepSeek.</summary>
     public const string DeepSeek = "deepseek";
 
@@ -58,6 +64,8 @@ public static class ProviderCatalog
             SuggestedModels = ["gemini-4-carbon", "gemini-4-argon", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview", "gemini-3-flash-preview"],
         },
         new(Ollama, "http://localhost:11434/api", "qwen3-coder", ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false),
+        new(OpenAiCompatible, string.Empty, string.Empty, ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false),
+        new(AnthropicCompatible, string.Empty, string.Empty, ProviderWireFormat.Anthropic, RequiresApiKey: false),
         new(DeepSeek, "https://api.deepseek.com", "deepseek-flash", ProviderWireFormat.OpenAiCompatible)
         {
             SuggestedModels = ["deepseek-v4-pro"],

@@ -37,7 +37,10 @@ public sealed class ProviderModelDiscovery(HttpClient http, string? apiVersion =
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             if (provider.WireFormat == ProviderWireFormat.Anthropic)
             {
-                request.Headers.TryAddWithoutValidation("x-api-key", credential);
+                if (!string.IsNullOrEmpty(credential))
+                {
+                    request.Headers.TryAddWithoutValidation("x-api-key", credential);
+                }
                 request.Headers.TryAddWithoutValidation("anthropic-version", apiVersion ?? "2023-06-01");
             }
             else if (provider.WireFormat == ProviderWireFormat.Gemini)

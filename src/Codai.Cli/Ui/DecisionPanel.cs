@@ -15,6 +15,17 @@ internal sealed class DecisionPanel(string title, string body, IReadOnlyList<Ses
     public string? Command { get; private set; }
     public bool ShowCursor => items is null;
 
+    public bool HandlePaste(string text)
+    {
+        if (items is not null)
+        {
+            return false;
+        }
+        var room = Math.Max(0, 4096 - _answer.Text.Length);
+        _answer.InsertPaste(text.Length > room ? text[..room] : text);
+        return true;
+    }
+
     public void HandleKey(ConsoleKeyInfo key)
     {
         if (key.Key == ConsoleKey.Escape)

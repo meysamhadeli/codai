@@ -21,6 +21,11 @@ internal interface IOverlay
     /// <summary>Handles one keystroke.</summary>
     void HandleKey(ConsoleKeyInfo key);
 
+    /// <summary>Inserts pasted text into the overlay's text field, if it has one.</summary>
+    /// <param name="text">Text the terminal pasted.</param>
+    /// <returns>True when the overlay took the text; false when it has no text field.</returns>
+    bool HandlePaste(string text) => false;
+
     /// <summary>Draws the overlay.</summary>
     /// <param name="console">Console to draw to.</param>
     /// <param name="theme">Palette name used for the selected row.</param>

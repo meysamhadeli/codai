@@ -67,6 +67,27 @@ public sealed class SettingsPalette : IOverlay
         Selected = Math.Max(0, Array.FindIndex(_actions, item => item.Command == options?.InitialValue));
     }
 
+    public bool HandlePaste(string text)
+    {
+        if (_options?.HorizontalSelection == true)
+        {
+            return false;
+        }
+        if (_inputOnly)
+        {
+            var room = Math.Max(0, 4096 - _valueEditor.Text.Length);
+            _valueEditor.InsertPaste(text.Length > room ? text[..room] : text);
+            Query = _valueEditor.Text;
+            return true;
+        }
+        var line = new string(text.Where(character => !char.IsControl(character)).ToArray());
+        var fits = Math.Max(0, 256 - Query.Length);
+        _searchingSettings = true;
+        Query += line.Length > fits ? line[..fits] : line;
+        Selected = 0;
+        return true;
+    }
+
     public void HandleKey(ConsoleKeyInfo key)
     {
         if (_options?.HorizontalSelection == true)

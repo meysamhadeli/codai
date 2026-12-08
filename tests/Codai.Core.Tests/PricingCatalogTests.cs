@@ -104,7 +104,8 @@ public class PricingCatalogTests
         using var stream = typeof(EmbeddedPricingCatalog).Assembly.GetManifestResourceStream("Codai.Pricing.Data.model_pricing.json")!;
         using var document = JsonDocument.Parse(stream);
         var current = document.RootElement.GetProperty("current_models");
-        foreach (var provider in ProviderCatalog.All)
+        // Custom endpoints (openai-compatible, anthropic-compatible) have no catalog models.
+        foreach (var provider in ProviderCatalog.All.Where(provider => provider.DefaultModel.Length > 0))
         {
             foreach (var model in provider.SuggestedModels.Prepend(provider.DefaultModel))
             {
@@ -118,7 +119,7 @@ public class PricingCatalogTests
     [Fact]
     public void Every_bundled_hosted_model_has_explicit_context_limits_used_by_compaction()
     {
-        foreach (var provider in ProviderCatalog.All.Where(provider => provider.Name != ProviderCatalog.Ollama))
+        foreach (var provider in ProviderCatalog.All.Where(provider => provider.Name != ProviderCatalog.Ollama && provider.DefaultModel.Length > 0))
         {
             foreach (var model in provider.SuggestedModels.Prepend(provider.DefaultModel))
             {

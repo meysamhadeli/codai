@@ -90,7 +90,7 @@ Provider support for sampling and reasoning options varies.
 | `--trust-directory` | Explicitly authorize workspace access for this invocation; required for redirected or JSON agent runs. Does not approve tools. |
 | `--no-hooks` | Disable lifecycle hooks |
 | `--hooks-dir <path>` | Add a hooks configuration directory |
-| `-t, --timeout <seconds>` | Bound the whole run, including input and tools; 0 disables |
+| `-t, --timeout <seconds>` | Bound the task run and the headless stdin wait, including tools; startup and interactive prompts are not counted; 0 disables |
 | `--retries <n>` | Limit consecutive tool failures; default 3 |
 
 <Callout type="warning">
