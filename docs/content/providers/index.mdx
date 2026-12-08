@@ -69,6 +69,8 @@ unrelated settings. **Cancel** leaves the existing connection unchanged.
 | Qwen / DashScope | `qwen` | Hosted API | `qwen3.7-plus` |
 | Mistral | `mistral` | Hosted API | `mistral-large-4` |
 | Grok / xAI | `grok` | Hosted API | `grok-4.7` |
+| Any OpenAI-compatible server | `openai-compatible` | Custom endpoint | Your model ID |
+| Any Anthropic-compatible server | `anthropic-compatible` | Custom endpoint | Your model ID |
 
 Defaults favor Codai's existing transports. A newer or discovered model is not
 necessarily compatible with multi-turn coding tools.
@@ -85,7 +87,23 @@ codai --provider ollama --model qwen3-coder
 For another compatible server, select the appropriate provider transport and an
 editable base URL. Compatibility depends on the endpoint's API, not its branding.
 
+### Custom compatible endpoints
+
+Use `openai-compatible` for any server that implements the OpenAI chat-completions
+API, such as llama.cpp, LM Studio, or vLLM. Use `anthropic-compatible` for servers
+that implement the Anthropic Messages API. Both names describe the wire protocol,
+so they carry no "local" label; the server can run on your machine or elsewhere.
+
+Both providers need a base URL and a model ID, with no defaults. The API key is
+optional and sent only when set. Include the API version path in the base URL, for
+example `http://127.0.0.1:8080/v1`.
+
+```bash
+codai --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model my-model
+```
+
 ## ChatGPT account connection
+
 
 Choose **Continue with ChatGPT** in `codai auth`. Codai opens the system browser
 for public-client authorization and lists models available to the authorized account.

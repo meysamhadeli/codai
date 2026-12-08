@@ -1224,7 +1224,8 @@ public class CliApplicationTests
         var output = new RecordingConsole();
         var session = new RecordingSession();
         var app = new CliApplication(output, Directory.GetCurrentDirectory,
-            input: new TaskInput(), sessionFactory: provider =>
+            input: new TaskInput(), environment: new TestEnvironment(new Dictionary<string, string?>()),
+            sessionFactory: provider =>
             {
                 provider.GetRequiredService<IToolRegistry>();
                 return session;
@@ -2055,7 +2056,8 @@ public class CliApplicationTests
     {
         var output = new RecordingConsole();
         var input = new TaskInput { IsRedirected = true, WaitForCancellation = true };
-        var app = new CliApplication(output, Directory.GetCurrentDirectory, input: input);
+        var app = new CliApplication(output, Directory.GetCurrentDirectory, input: input,
+            environment: new TestEnvironment(new Dictionary<string, string?>()));
 
         (await app.RunTrustedAsync(["--timeout", "0.05"])).Should().Be(124);
 
@@ -2090,7 +2092,8 @@ public class CliApplicationTests
     {
         var output = new RecordingConsole();
         var app = new CliApplication(output, Directory.GetCurrentDirectory,
-            input: new TaskInput(), sessionFactory: provider => new RecordingSession
+            input: new TaskInput(), environment: new TestEnvironment(new Dictionary<string, string?>()),
+            sessionFactory: provider => new RecordingSession
             {
                 TaskHandler = async cancellationToken =>
                 {
@@ -2148,10 +2151,10 @@ public class CliApplicationTests
             },
         };
         var app = new CliApplication(output, Directory.GetCurrentDirectory,
-            input: new TaskInput(), sessionFactory: _ => session);
+            input: new TaskInput(), environment: new TestEnvironment(new Dictionary<string, string?>()),
+            sessionFactory: _ => session);
 
         (await app.RunTrustedAsync(["task", "--timeout", "0.2"])).Should().Be(124);
-
         session.Requests.Should().ContainSingle();
         output.Errors.Should().Contain("Run timed out.");
     }
@@ -2163,7 +2166,7 @@ public class CliApplicationTests
         await cancellation.CancelAsync();
         var output = new RecordingConsole();
         var app = new CliApplication(output, Directory.GetCurrentDirectory,
-            input: new TaskInput { IsRedirected = true });
+            input: new TaskInput { IsRedirected = true }, environment: new TestEnvironment(new Dictionary<string, string?>()));
 
         (await app.RunTrustedAsync(["--timeout", "1"], cancellation.Token)).Should().Be(130);
 

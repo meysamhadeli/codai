@@ -538,6 +538,7 @@ public class CodaiSessionBuilderTests
         services.Replace(ServiceDescriptor.Singleton<IFileSystem>(fileSystem));
         services.Replace(ServiceDescriptor.Singleton<ISessionStore>(new FileSessionStore(fileSystem)));
         services.Replace(ServiceDescriptor.Singleton<IAgentTaskStore>(new FileAgentTaskStore(fileSystem)));
+        services.Replace(ServiceDescriptor.Singleton<IWorkspaceCheckpointStore>(new FileWorkspaceCheckpointStore(fileSystem)));
         using var provider = services.BuildServiceProvider();
 
         (await provider.GetRequiredService<ICodaiSession>().RunAsync()).Should().Be(0);
@@ -608,6 +609,7 @@ public class CodaiSessionBuilderTests
         services.Replace(ServiceDescriptor.Singleton<IFileSystem>(fileSystem));
         services.Replace(ServiceDescriptor.Singleton<ISessionStore>(new FileSessionStore(fileSystem)));
         services.Replace(ServiceDescriptor.Singleton<IAgentTaskStore>(new FileAgentTaskStore(fileSystem)));
+        services.Replace(ServiceDescriptor.Singleton<IWorkspaceCheckpointStore>(new FileWorkspaceCheckpointStore(fileSystem)));
         using var provider = services.BuildServiceProvider();
 
         (await provider.GetRequiredService<ICodaiSession>().RunTaskAsync("Inspect @src/Foo.cs")).Should().Be(0);
@@ -696,7 +698,9 @@ public class CodaiSessionBuilderTests
         services.AddCodaiApplication(OptionsFor("ollama"), root);
         services.Replace(ServiceDescriptor.Singleton<IChatCompletionService>(chat));
         services.Replace(ServiceDescriptor.Singleton<IProjectScanner>(new FakeProjectScanner()));
-        services.Replace(ServiceDescriptor.Singleton<IFileSystem>(new Fakes.InMemoryFileSystem(root)));
+        var fileSystem = new Fakes.InMemoryFileSystem(root);
+        services.Replace(ServiceDescriptor.Singleton<IFileSystem>(fileSystem));
+        services.Replace(ServiceDescriptor.Singleton<IWorkspaceCheckpointStore>(new FileWorkspaceCheckpointStore(fileSystem)));
         using var provider = services.BuildServiceProvider();
 
         var result = await provider.GetRequiredService<ICodaiSession>().RunTaskAsync("Explain code");

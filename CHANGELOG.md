@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Accepted terminal paste (including Ctrl+Shift+V on Linux) in every input: provider setup fields, approval free-text answers, settings and plugin browser search, and the composer (issue #129).
 - Updated README and documentation to match implemented commands, CLI flags,
   configuration and budgets, workspace trust, approval defaults, model pickers,
   plugin/MCP activation, and terminal behavior. Added native hook and hosting
@@ -23,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixed-width strip on hover, and kept session-switch clears inside the redraw frame.
 
 ### Changed
+
+- Limited the run `--timeout` to the task run and the headless stdin wait. Startup,
+  trust prompts, and interactive setup no longer count against the budget.
 
 - Used white text for selected and hovered terminal session tabs. Kept a shaded
   background only on the active tab, with text-only hover feedback and no animation.
@@ -36,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added `openai-compatible` and `anthropic-compatible` providers for any server that
+  implements the OpenAI chat-completions or Anthropic Messages API, such as llama.cpp,
+  LM Studio, or vLLM. Both require a base URL and model, and the API key is optional.
 - Added Nerd Font action icons to tool transcripts, command menus, plugin
   listings, approvals, and notices. Kept readable labels, cell-aware clipping,
   ASCII fallbacks, and standard Unicode markers through `CODAI_ICONS=unicode`.

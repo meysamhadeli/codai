@@ -95,6 +95,16 @@ public sealed record ResolvedProviderOptions
             }
             return;
         }
+        if (string.IsNullOrWhiteSpace(BaseUrl))
+        {
+            throw new ProviderConfigurationException(
+                $"Provider '{Provider}' requires a base URL. Set ai_provider_config.base_url.");
+        }
+        if (string.IsNullOrWhiteSpace(Model))
+        {
+            throw new ProviderConfigurationException(
+                $"Provider '{Provider}' requires a model. Set ai_provider_config.model.");
+        }
         if (RequiresApiKey && string.IsNullOrWhiteSpace(ApiKey))
         {
             throw new ProviderConfigurationException(

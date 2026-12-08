@@ -520,7 +520,7 @@ public class SlashCommandTests
         // The mode is read per request rather than captured when the service was built,
         // which is the whole reason it lives in a holder.
         harness.Chat.Requests.Should().ContainSingle();
-        harness.Chat.Requests[0].SystemPrompt.Should().Contain("expected to finish the task");
+        harness.Chat.Requests[0].SystemPrompt.Should().Contain("finish the requested task");
     }
 
     [Fact]

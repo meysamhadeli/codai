@@ -32,7 +32,7 @@ internal sealed class AnthropicChatClient : HttpChatClientBase
     private const int DefaultMaxTokens = 4096;
 
     private readonly HttpClient _httpClient;
-    private readonly string _apiKey;
+    private readonly string? _apiKey;
     private readonly string _model;
     private readonly string _baseUrl;
     private readonly string _anthropicVersion;
@@ -47,8 +47,8 @@ internal sealed class AnthropicChatClient : HttpChatClientBase
             options.Model,
             Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) ? uri : null)
     {
-        _apiKey = options.ApiKey
-            ?? throw new ProviderConfigurationException("Anthropic requires an API key.");
+        // Anthropic-compatible servers may accept requests without a credential.
+        _apiKey = string.IsNullOrWhiteSpace(options.ApiKey) ? null : options.ApiKey;
         _model = options.Model;
         _baseUrl = options.BaseUrl.TrimEnd('/');
         _anthropicVersion = options.ApiVersion ?? "2023-06-01";
@@ -190,7 +190,10 @@ internal sealed class AnthropicChatClient : HttpChatClientBase
             Content = JsonContent.Create(requestBody),
         };
         request.Headers.TryAddWithoutValidation("anthropic-version", _anthropicVersion);
-        request.Headers.TryAddWithoutValidation("x-api-key", _apiKey);
+        if (_apiKey is not null)
+        {
+            request.Headers.TryAddWithoutValidation("x-api-key", _apiKey);
+        }
 
         using var response = await _httpClient
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)

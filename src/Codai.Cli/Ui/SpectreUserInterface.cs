@@ -1855,6 +1855,11 @@ public sealed class SpectreUserInterface : IUserInterface, IDisposable
                 _dialogResult?.TrySetResult(null);
                 return true;
             }
+            if (_input is SystemConsoleInput pasteSource &&
+                pasteSource.TryTakePaste(key, out var pasted) && pasted is not null && _palette.HandlePaste(pasted))
+            {
+                return true;
+            }
             _palette.HandleKey(key);
             if (!_palette.Closed)
             {

@@ -304,22 +304,17 @@ public sealed class CliApplication
     private async Task<int> RunConfiguredAsync(string[] args, CommandLineParseResult parsed,
         IConsoleOutput output, JsonRunUserInterface? jsonUi, CancellationToken cancellationToken, bool directoryTrusted = false)
     {
-        using var runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (parsed.RunTimeout > TimeSpan.Zero)
-        {
-            runCancellation.CancelAfter(parsed.RunTimeout);
-        }
-
-        var runToken = runCancellation.Token;
+        var runToken = cancellationToken;
+        using var inputCancellation = CreateTimedTokenSource(parsed.RunTimeout, cancellationToken);
         var prompt = parsed.Prompt;
         if (_input.IsRedirected)
         {
             string pipedInput;
             try
             {
-                pipedInput = await _input.ReadToEndAsync(runToken).ConfigureAwait(false);
+                pipedInput = await _input.ReadToEndAsync(inputCancellation.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (runToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (inputCancellation.Token.IsCancellationRequested)
             {
                 return CancellationExitCode(output, cancellationToken);
             }
@@ -519,19 +514,21 @@ public sealed class CliApplication
 
         await using var provider = services.BuildServiceProvider();
 
+        using var sessionCancellation = CreateTimedTokenSource(parsed.RunTimeout, cancellationToken);
+        var sessionToken = sessionCancellation.Token;
         try
         {
-            runToken.ThrowIfCancellationRequested();
+            sessionToken.ThrowIfCancellationRequested();
             jsonUi?.SetModel(provider.GetRequiredService<SessionOptions>().Model);
             var session = _sessionFactory?.Invoke(provider) ?? provider.GetRequiredService<ICodaiSession>();
             var exitCode = parsed.ExecutePlan
-                ? await session.ExecutePlanAsync(prompt ?? string.Empty, runToken).ConfigureAwait(false)
+                ? await session.ExecutePlanAsync(prompt ?? string.Empty, sessionToken).ConfigureAwait(false)
                 : prompt is null
-                ? await session.RunAsync(runToken).ConfigureAwait(false)
-                : await session.RunTaskAsync(prompt, runToken).ConfigureAwait(false);
-            return runToken.IsCancellationRequested ? CancellationExitCode(output, cancellationToken) : exitCode;
+                ? await session.RunAsync(sessionToken).ConfigureAwait(false)
+                : await session.RunTaskAsync(prompt, sessionToken).ConfigureAwait(false);
+            return sessionToken.IsCancellationRequested ? CancellationExitCode(output, cancellationToken) : exitCode;
         }
-        catch (OperationCanceledException) when (runToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (sessionToken.IsCancellationRequested)
         {
             return CancellationExitCode(output, cancellationToken);
         }
@@ -540,6 +537,17 @@ public sealed class CliApplication
             output.WriteError(ex.Message);
             return 1;
         }
+    }
+
+    private static CancellationTokenSource CreateTimedTokenSource(TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (timeout > TimeSpan.Zero)
+        {
+            source.CancelAfter(timeout);
+        }
+
+        return source;
     }
 
     private static int CancellationExitCode(IConsoleOutput output, CancellationToken callerToken)

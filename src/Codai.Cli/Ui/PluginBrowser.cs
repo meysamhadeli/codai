@@ -75,6 +75,23 @@ public sealed class PluginBrowser(IReadOnlyList<SessionMenuItem> items, string t
         }
     }
 
+    public bool HandlePaste(string text)
+    {
+        var clean = new string([.. text.Where(c => !char.IsControl(c))]);
+        if (clean.Length == 0)
+        {
+            return false;
+        }
+        var room = 256 - Query.Length;
+        if (room <= 0)
+        {
+            return true;
+        }
+        Query += clean[..Math.Min(room, clean.Length)];
+        _selected = 0;
+        return true;
+    }
+
     public void Draw(IAnsiConsole console, string theme = "graphite", int minimumTop = 1)
     {
         var width = Math.Max(1, console.Profile.Width - 4);
