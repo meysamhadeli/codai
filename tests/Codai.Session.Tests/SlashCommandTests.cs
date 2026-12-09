@@ -37,7 +37,6 @@ public class SlashCommandTests
     [InlineData("/review")]
     [InlineData("/status")]
     [InlineData("/variants")]
-    [InlineData("/connect")]
     public async Task Removed_commands_do_not_call_model_edit_files_or_open_dialogs(string command)
     {
         var harness = new SessionHarness();
@@ -166,7 +165,7 @@ public class SlashCommandTests
     [Fact]
     public void Slash_menu_matches_the_supported_command_set()
     {
-        string[] names = ["agents", "auth", "autocompact", "compact", "diff", "exit", "help", "init", "mcps", "plugins", "models", "new", "session", "settings", "skills", "themes", "update"];
+        string[] names = ["agents", "autocompact", "compact", "connect", "diff", "exit", "help", "init", "mcps", "plugins", "models", "new", "session", "settings", "skills", "themes", "update"];
         var advertised = SlashCommandParser.HelpText.Split('\n')
             .Select(line => line.Split(' ', 2)[0].TrimStart('/')).ToArray();
 
@@ -191,7 +190,7 @@ public class SlashCommandTests
     [InlineData("token")]
     [InlineData("new-rule")]
     [InlineData("report-bug")]
-    [InlineData("connect")]
+    [InlineData("auth")]
     [InlineData("debug")]
     [InlineData("editor")]
     [InlineData("review")]
@@ -260,7 +259,7 @@ public class SlashCommandTests
 
     [Theory]
     [InlineData("/help", SlashCommand.Help)]
-    [InlineData("/auth", SlashCommand.Connect)]
+    [InlineData("/connect", SlashCommand.Connect)]
     [InlineData("/themes", SlashCommand.Themes)]
     [InlineData("/sessions", SlashCommand.Sessions)]
     [InlineData(" /agents plan ", SlashCommand.Agents)]

@@ -6,12 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added bundled suggested models for Ollama, OpenAI-compatible, and Anthropic-compatible providers in the model picker.
+
+### Changed
+
+- Ollama suggested models now list current popular local models, including `qwen3.8:27b`, `qwen3.6:27b`, `gemma4:26b`, `gpt-oss:20b`, `qwen3-coder:30b`, `devstral-small-2:24b`, `deepseek-r1:32b`, and `mistral-small3.2:24b`.
+
 ### Removed
 
 - Removed the roadmap page from documentation, navigation, and overview links.
 
 ### Fixed
 
+- Removed the blank model row from the model picker for OpenAI-compatible and Anthropic-compatible endpoints.
+
+- Searches in the settings palette, plugin browser, and `/tasks` now match multi-word queries: each whitespace-separated term must match some field, so `auto setting` finds the Auto-compact row and a trailing space no longer hides results.
+- Searches in the settings palette and plugin browser (including the Connect a model picker) match row titles first, so typing `us` shows "Use your own provider" only instead of also keeping "Continue with ChatGPT" because its description contains "use". Description and group matches are used only when no title matches.
+
+- Settings palette moves focus back to the search box when pressing Up from the first row, so typing filters settings again.
+- Searchable pickers, including the Connect a model picker, move focus back to the search box when pressing Up from the first row and show the cursor in the search box while it has focus.
+- Fixed `/update` failing on Windows with "Access to the path ... is denied" while Codai was running. The update now runs after Codai exits, and its output is written to `%TEMP%\codai-update.log`.
 - Accepted terminal paste (including Ctrl+Shift+V on Linux) in every input: provider setup fields, approval free-text answers, settings and plugin browser search, and the composer (issue #129).
 - Updated README and documentation to match implemented commands, CLI flags,
   configuration and budgets, workspace trust, approval defaults, model pickers,
@@ -25,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Shows the `/update` confirmation as a modal panel with an accented Update button and a Skip button.
+- Gave each settings section its own icon; New, Auto-compact, and MCPs no longer share icons with Session, Compact, and Plugins.
+- Renamed the `/auth` slash command to `/connect`, along with the Auth settings row and help text, which now read Connect. `/auth` is no longer recognised.
+- Removed Compact from the Settings palette; `/compact` remains available as a slash command. Settings rows now run Connect after New, and MCPs and Plugins after Skills.
 - Limited the run `--timeout` to the task run and the headless stdin wait. Startup,
   trust prompts, and interactive setup no longer count against the budget.
 

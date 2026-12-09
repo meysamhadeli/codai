@@ -12,16 +12,15 @@ public sealed class SettingsPalette : IOverlay
     [
         ("Session", "Saved conversations", "/session", "Suggested"),
         ("New", "Create a new session", "/new", "Suggested"),
+        ("Connect", "Connect provider", "/connect", "Suggested"),
         ("Models", "Current mode's model", "/models", "Suggested"),
         ("Agents", "Agents: agent / plan", "/agents", "Session"),
-        ("Compact", "Summarize conversation to free context", "/compact", "Session"),
         ("Auto-compact", "Choose automatic compaction window", "/autocompact", "Session"),
         ("Skills", "Enabled skill availability", "/skills", "Session"),
+        ("MCPs", "MCP server availability", "/mcps", "Session"),
+        ("Plugins", "Browse and manage plugin marketplaces", "/plugins", "Session"),
         ("Diff", "Working tree and staged", "/diff", "Session"),
         ("Themes", "Terminal colors", "/themes", "Customization"),
-        ("Plugins", "Browse and manage plugin marketplaces", "/plugins", "Customization"),
-        ("MCPs", "MCP server availability", "/mcps", "Customization"),
-        ("Auth", "Authenticate provider", "/auth", "Customization"),
         ("Update", "Check for Codai updates", "/update", "System"),
         ("Help", "Session commands", "/help", "System"),
         ("Docs", "Open documentation", ":docs", "System"),
@@ -48,7 +47,7 @@ public sealed class SettingsPalette : IOverlay
     private string SettingsSection => _title?.StartsWith("Codai / Settings / ", StringComparison.Ordinal) == true
         ? _title["Codai / Settings / ".Length..] : "Config";
     internal bool ShowCursor => _options?.HorizontalSelection != true &&
-        (_inputOnly || !_question && (_title is null ? _searchingSettings : Query.Length > 0));
+        (_inputOnly || !_question && (_title is null || !IsSettingsView ? _searchingSettings : Query.Length > 0));
 
     public SettingsPalette() { }
 
@@ -119,7 +118,12 @@ public sealed class SettingsPalette : IOverlay
             Selected = 0;
             return;
         }
-        if (IsSettingsView && key.Key is ConsoleKey.UpArrow or ConsoleKey.DownArrow or ConsoleKey.Home or ConsoleKey.End or ConsoleKey.PageUp or ConsoleKey.PageDown)
+        if (!_inputOnly && key.Key == ConsoleKey.UpArrow && !_searchingSettings && Selected == 0)
+        {
+            _searchingSettings = true;
+            return;
+        }
+        if (!_inputOnly && key.Key is ConsoleKey.UpArrow or ConsoleKey.DownArrow or ConsoleKey.Home or ConsoleKey.End or ConsoleKey.PageUp or ConsoleKey.PageDown)
         {
             _searchingSettings = false;
         }
@@ -488,8 +492,8 @@ public sealed class SettingsPalette : IOverlay
                 console.Write(rows[row]);
             }
         }
-        var cursorRow = Query.Length > 0 ? searchRow : rows.Count;
-        console.Write(new ControlCode($"\u001b[{top + Math.Min(height - 1, cursorRow)};{Math.Min(console.Profile.Width, Query.Length > 0 ? 5 + query.GetCellWidth() : 3)}H"));
+        var cursorRow = _searchingSettings ? searchRow : rows.Count;
+        console.Write(new ControlCode($"\u001b[{top + Math.Min(height - 1, cursorRow)};{Math.Min(console.Profile.Width, _searchingSettings ? 5 + query.GetCellWidth() : 3)}H"));
     }
 
     private void DrawSettings(IAnsiConsole console, string theme, int minimumTop)
@@ -619,9 +623,9 @@ public sealed class SettingsPalette : IOverlay
         }
     }
 
-    private (string Title, string Detail, string Command, string Category)[] Matches() => _actions.Where(action =>
-        (action.Title + " " + action.Detail + " " + action.Category + (_title is null ? " " + action.Command : string.Empty))
-            .Contains(Query, StringComparison.OrdinalIgnoreCase)).ToArray();
+    private (string Title, string Detail, string Command, string Category)[] Matches() => SearchText.Filter(Query, _actions,
+        action => [action.Title],
+        action => [action.Detail, action.Category, _title is null ? action.Command : string.Empty]);
 
     internal static string[] WrapText(string text, int width, int maximumRows)
     {

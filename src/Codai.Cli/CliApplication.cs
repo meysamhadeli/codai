@@ -734,7 +734,7 @@ public sealed class CliApplication
         {
             runCancellation.CancelAfter(parsed.RunTimeout);
         }
-
+        
         if (!TryResolveRunPaths(parsed, output, out var paths))
         {
             return 1;

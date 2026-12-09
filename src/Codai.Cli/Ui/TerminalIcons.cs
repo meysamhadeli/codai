@@ -7,7 +7,7 @@ internal enum TerminalIcon
 {
     Read, Write, Edit, Search, Folder, Terminal, Web, Skill, Integration, Agent,
     Check, Warning, Error, Settings, History, Diff, Download, Plugin, Model, Lock,
-    Info, Help, Theme, Exit, Compact,
+    Info, Help, Theme, Exit, Compact, NewSession, AutoCompact, Server,
 }
 
 internal static class TerminalIcons
@@ -78,6 +78,9 @@ internal static class TerminalIcons
             TerminalIcon.Theme => "\uf1fc",
             TerminalIcon.Exit => "\uf08b",
             TerminalIcon.Compact => "\uf066",
+            TerminalIcon.NewSession => "\uf067",
+            TerminalIcon.AutoCompact => "\uf021",
+            TerminalIcon.Server => "\uf233",
             _ => "\uf016",
         };
     }
@@ -102,16 +105,18 @@ internal static class TerminalIcons
 
     internal static TerminalIcon Command(string command) => command.Split(' ', 2)[0] switch
     {
-        "/session" or "/sessions" or "/new" => TerminalIcon.History,
+        "/session" or "/sessions" => TerminalIcon.History,
+        "/new" => TerminalIcon.NewSession,
         "/models" or "/model" => TerminalIcon.Model,
         "/agents" or "/agent" => TerminalIcon.Agent,
-        "/compact" or "/autocompact" => TerminalIcon.Compact,
+        "/compact" => TerminalIcon.Compact,
+        "/autocompact" => TerminalIcon.AutoCompact,
         "/skills" => TerminalIcon.Skill,
         "/diff" => TerminalIcon.Diff,
         "/themes" or "/theme" => TerminalIcon.Theme,
         "/plugins" => TerminalIcon.Plugin,
-        "/mcps" => TerminalIcon.Integration,
-        "/auth" => TerminalIcon.Lock,
+        "/mcps" => TerminalIcon.Server,
+        "/connect" => TerminalIcon.Lock,
         "/update" => TerminalIcon.Download,
         "/help" => TerminalIcon.Help,
         ":docs" => TerminalIcon.Web,

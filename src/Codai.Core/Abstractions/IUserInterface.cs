@@ -148,8 +148,10 @@ public sealed record SessionMenuOptions
     public string? PluginTab { get; init; }
     /// <summary>Gets whether left/right adjusts a single value instead of searching a list.</summary>
     public bool HorizontalSelection { get; init; }
-    /// <summary>Gets explanatory text displayed above a horizontal value selector.</summary>
+    /// <summary>Gets explanatory text displayed above a horizontal value selector or a confirmation.</summary>
     public string Description { get; init; } = string.Empty;
+    /// <summary>Gets whether the choices are a modal confirmation with side-by-side buttons; the first item is preselected.</summary>
+    public bool Confirmation { get; init; }
     /// <summary>Gets the prompt shown in an empty search field.</summary>
     public string Placeholder { get; init; } = "Search";
     /// <summary>Gets the message shown when no rows match.</summary>

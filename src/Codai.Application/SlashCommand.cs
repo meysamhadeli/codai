@@ -93,9 +93,9 @@ public static class SlashCommandParser
     /// <summary>Help text and completion metadata shown by <c>/help</c>.</summary>
     public const string HelpText =
         "/agents [agent|plan]  Switch agent\n" +
-        "/auth  Authenticate provider\n" +
         "/autocompact [auto|tokens]  Set how full context gets before auto-summarizing\n" +
         "/compact [focus]  Free up context by summarizing the conversation so far\n" +
+        "/connect  Connect provider\n" +
         "/diff  View working-tree and staged changes\n" +
         "/exit  Exit the app\n" +
         "/help  Help\n" +
@@ -164,9 +164,9 @@ public static class SlashCommandParser
     private static SlashCommand MapSlash(string name) => name switch
     {
         "agents" => SlashCommand.Agents,
-        "auth" => SlashCommand.Connect,
         "autocompact" => SlashCommand.AutoCompact,
         "compact" => SlashCommand.Compact,
+        "connect" => SlashCommand.Connect,
         "diff" => SlashCommand.Diff,
         "exit" => SlashCommand.Exit,
         "help" => SlashCommand.Help,

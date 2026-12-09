@@ -313,7 +313,9 @@ public sealed class SpectreUserInterface : IUserInterface, IDisposable
     public Task<string?> ChooseAsync(string title, IReadOnlyList<SessionMenuItem> items, SessionMenuOptions options, CancellationToken cancellationToken = default) =>
         RunDialogAsync(options.PluginTab is not null
             ? new PluginBrowser(items, options.PluginTab)
-            : new SettingsPalette(title, items, options: options), cancellationToken);
+            : options.Confirmation
+                ? new ConfirmationPanel(title, options.Description, items)
+                : new SettingsPalette(title, items, options: options), cancellationToken);
 
     public Task<string?> ReadValueAsync(string title, string initialValue = "", bool secret = false, CancellationToken cancellationToken = default) =>
         RunDialogAsync(new SettingsPalette(title, initialValue: initialValue, secret: secret), cancellationToken);
