@@ -199,6 +199,15 @@ public class PricingCatalogTests
     }
 
     [Fact]
+    public void Ollama_suggestions_list_current_popular_local_models()
+    {
+        var suggestions = ProviderCatalog.Get("ollama").SuggestedModels;
+        suggestions.Should().Contain("qwen3.8:27b").And.Contain("gemma4:26b").And.Contain("gpt-oss:20b");
+        suggestions.Should().NotContain("qwen2.5-coder");
+        suggestions.Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
+    }
+
+    [Fact]
     public void Current_suggestions_keep_saved_legacy_models_usable_without_recommending_them()
     {
         ProviderCatalog.Get("anthropic").SuggestedModels.Should().Contain("claude-fable-5-2");

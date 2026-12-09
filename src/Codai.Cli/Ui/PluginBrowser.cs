@@ -16,11 +16,10 @@ public sealed class PluginBrowser(IReadOnlyList<SessionMenuItem> items, string t
 
     private string[] Marketplaces => ["All", .. items.Select(item => item.Group).Where(group => group.Length > 0).Distinct(StringComparer.Ordinal)];
 
-    private SessionMenuItem[] Matches() => [.. items.Where(item =>
-        (_marketplace == 0 || item.Group == Marketplaces[_marketplace]) &&
-        (item.Label.Contains(Query, StringComparison.OrdinalIgnoreCase) ||
-         item.Description.Contains(Query, StringComparison.OrdinalIgnoreCase) ||
-         item.Group.Contains(Query, StringComparison.OrdinalIgnoreCase)))];
+    private SessionMenuItem[] Matches() => SearchText.Filter(Query,
+        items.Where(item => _marketplace == 0 || item.Group == Marketplaces[_marketplace]),
+        item => [item.Label],
+        item => [item.Description, item.Group]);
 
     public void HandleKey(ConsoleKeyInfo key)
     {

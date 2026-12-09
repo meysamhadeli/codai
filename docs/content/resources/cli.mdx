@@ -144,7 +144,7 @@ For automation, inspect the reported outcome and verification results as well.
 | Task | Commands |
 | --- | --- |
 | Change agent or model | `/agents [agent\|plan]`, `/models` |
-| Authenticate or customize | `/auth`, `/settings [config\|status\|usage\|stats]`, `/themes`, `/mcps`, `/plugins`, `/skills` |
+| Authenticate or customize | `/connect`, `/settings [config\|status\|usage\|stats]`, `/themes`, `/mcps`, `/plugins`, `/skills` |
 | Manage context | `/compact [focus]`, `/autocompact [auto\|tokens]` |
 | Update Codai | `/update`; checks stable releases and offers explicit Update / Skip consent |
 | Inspect changes | `/diff` |
@@ -152,8 +152,8 @@ For automation, inspect the reported outcome and verification results as well.
 | Work with saved state | `/new`, `/session` (`/sessions` alias accepted) |
 | Exit or get help | `/exit`, `/help` |
 
-`/debug`, `/editor`, `/review`, `/status`, and `/variants` were removed. `/auth`
-replaced `/connect` without retaining an alias. Legacy colon commands remain callable for
+`/debug`, `/editor`, `/review`, `/status`, and `/variants` were removed. `/connect`
+replaced `/auth` without retaining an alias. Legacy colon commands remain callable for
 existing workflows, including advanced context/task/checkpoint operations, but
 are no longer part of slash completion or the command palette. `/move` is
 not implemented. See [updating Codai](/usage/terminal#updates) for supported installation

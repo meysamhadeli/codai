@@ -119,7 +119,8 @@ use `/session next`, `/session previous`, or the keyboard shortcuts when interce
 local-manifest, and standalone builds are check-only; update them through their
 original method. Update consent is explicit even with Auto approval. Network,
 SDK, timeout, or permission failures do not imply success. Restart after a
-successful installation. See [update requirements](/usage/terminal#updates).
+successful installation. On Windows, the update is queued until Codai exits; check
+`%TEMP%\codai-update.log` for the result. See [update requirements](/usage/terminal#updates).
 
 ## A lifecycle hook blocks work
 

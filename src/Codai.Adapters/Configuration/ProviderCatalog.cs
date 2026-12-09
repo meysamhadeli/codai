@@ -47,25 +47,40 @@ public static class ProviderCatalog
     /// <summary>Grok (xAI).</summary>
     public const string Grok = "grok";
 
+    private static readonly string[] OpenAiModels = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.5", "gpt-5.4", "gpt-5.4-nano", "gpt-5.2", "gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano"];
+
+    private static readonly string[] AnthropicModels = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-haiku-4-5"];
+
+    private static readonly string[] OllamaModels = ["qwen3.8:27b", "qwen3.6:27b", "gemma4:26b", "gpt-oss:20b", "qwen3-coder:30b", "devstral-small-2:24b", "deepseek-r1:32b", "mistral-small3.2:24b"];
+
     /// <summary>Every supported provider, in documentation order.</summary>
     public static IReadOnlyList<ProviderDescriptor> All { get; } =
     [
         new(OpenAi, "https://api.openai.com/v1", "gpt-5.4-mini", ProviderWireFormat.OpenAiCompatible)
         {
-            SuggestedModels = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.5", "gpt-5.4", "gpt-5.4-nano", "gpt-5.2", "gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano"],
+            SuggestedModels = OpenAiModels,
         },
         new(AzureOpenAi, "https://{your-resource}.openai.azure.com", "gpt-5.4-mini", ProviderWireFormat.AzureOpenAi),
         new(Anthropic, "https://api.anthropic.com/v1", "claude-sonnet-4-6", ProviderWireFormat.Anthropic)
         {
-            SuggestedModels = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-haiku-4-5"],
+            SuggestedModels = AnthropicModels,
         },
         new(Gemini, "https://generativelanguage.googleapis.com/v1beta", "gemini-3.8-flash", ProviderWireFormat.Gemini)
         {
             SuggestedModels = ["gemini-4-carbon", "gemini-4-argon", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview", "gemini-3-flash-preview"],
         },
-        new(Ollama, "http://localhost:11434/api", "qwen3-coder", ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false),
-        new(OpenAiCompatible, string.Empty, string.Empty, ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false),
-        new(AnthropicCompatible, string.Empty, string.Empty, ProviderWireFormat.Anthropic, RequiresApiKey: false),
+        new(Ollama, "http://localhost:11434/api", "qwen3-coder", ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false)
+        {
+            SuggestedModels = OllamaModels,
+        },
+        new(OpenAiCompatible, string.Empty, string.Empty, ProviderWireFormat.OpenAiCompatible, RequiresApiKey: false)
+        {
+            SuggestedModels = OpenAiModels,
+        },
+        new(AnthropicCompatible, string.Empty, string.Empty, ProviderWireFormat.Anthropic, RequiresApiKey: false)
+        {
+            SuggestedModels = AnthropicModels,
+        },
         new(DeepSeek, "https://api.deepseek.com", "deepseek-flash", ProviderWireFormat.OpenAiCompatible)
         {
             SuggestedModels = ["deepseek-v4-pro"],

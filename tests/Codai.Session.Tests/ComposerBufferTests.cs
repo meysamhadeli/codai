@@ -423,6 +423,18 @@ public class ComposerBufferTests
     }
 
     [Fact]
+    public void Multi_word_search_matches_terms_across_title_and_detail()
+    {
+        var palette = new SettingsPalette("Auto-compact", [new("Auto", "Current setting", "auto"), new("Model", "Saved model", "model")]);
+        foreach (var letter in "auto setting")
+        {
+            palette.HandleKey(new ConsoleKeyInfo(letter, ConsoleKey.NoName, false, false, false));
+        }
+        palette.HandleKey(new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false));
+        palette.Command.Should().Be("auto");
+    }
+
+    [Fact]
     public void Skills_keep_multiple_checkmarks_while_searching_and_commit_all_choices()
     {
         var palette = new SettingsPalette("Skills",
@@ -526,7 +538,7 @@ public class ComposerBufferTests
     [InlineData("/sessions")]
     [InlineData("/models")]
     [InlineData("/agents")]
-    [InlineData("/auth")]
+    [InlineData("/connect")]
     [InlineData("/skills")]
     [InlineData("/diff")]
     [InlineData(":preferences plugins")]
@@ -2211,13 +2223,45 @@ public class ComposerBufferTests
     public void Settings_palette_filters_navigates_and_selects_commands()
     {
         var palette = new SettingsPalette();
-        foreach (var character in "auth")
+        foreach (var character in "connect")
         {
             palette.HandleKey(new ConsoleKeyInfo(character, ConsoleKey.S, false, false, false));
         }
         palette.HandleKey(new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false));
         palette.Closed.Should().BeTrue();
-        palette.Command.Should().Be("/auth");
+        palette.Command.Should().Be("/connect");
+    }
+
+    [Fact]
+    public void Settings_palette_up_from_first_row_returns_focus_to_search()
+    {
+        var palette = new SettingsPalette();
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false));
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.UpArrow, false, false, false));
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.UpArrow, false, false, false));
+
+        palette.HandleKey(new ConsoleKeyInfo('x', ConsoleKey.X, false, false, false));
+
+        palette.Query.Should().Be("x");
+    }
+
+    [Fact]
+    public void Titled_picker_up_from_first_row_returns_focus_to_search()
+    {
+        var items = new[]
+        {
+            new Codai.Core.Abstractions.SessionMenuItem("First", string.Empty, "first"),
+            new Codai.Core.Abstractions.SessionMenuItem("Second", string.Empty, "second"),
+        };
+        var palette = new SettingsPalette("Connect a model", items);
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false));
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.UpArrow, false, false, false));
+        palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.UpArrow, false, false, false));
+
+        palette.ShowCursor.Should().BeTrue();
+        palette.HandleKey(new ConsoleKeyInfo('x', ConsoleKey.X, false, false, false));
+
+        palette.Query.Should().Be("x");
     }
 
     [Theory]
@@ -2282,9 +2326,9 @@ public class ComposerBufferTests
         palette.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.End, false, false, false));
         writer.GetStringBuilder().Clear();
         palette.Draw(console);
-        PlainOutput(writer).Should().Contain("Auth").And.NotContain("Session");
+        PlainOutput(writer).Should().Contain("Connect").And.NotContain("Session");
         palette.HandleKey(new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false));
-        palette.Command.Should().Be("/auth");
+        palette.Command.Should().Be("/connect");
     }
 
     [Fact]
@@ -2320,8 +2364,8 @@ public class ComposerBufferTests
     [InlineData(110, 40)]
     public void Settings_navigation_skips_headings_and_scrolls_across_every_category(int width, int height)
     {
-        string[] labels = ["Session", "New", "Models", "Agents", "Compact", "Auto-compact", "Skills", "Diff", "Themes",
-            "Plugins", "MCPs", "Auth", "Update", "Help", "Docs", "Exit"];
+        string[] labels = ["Session", "New", "Connect", "Models", "Agents", "Auto-compact", "Skills", "MCPs", "Plugins", "Diff", "Themes",
+            "Update", "Help", "Docs", "Exit"];
         using var writer = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(writer), Ansi = AnsiSupport.Yes });
         console.Profile.Width = width;
@@ -2351,8 +2395,8 @@ public class ComposerBufferTests
         console.Profile.Height = 40;
         new SettingsPalette().Draw(console);
 
-        foreach (var label in new[] { "Session", "New", "Models", "Agents", "Compact", "Auto-compact", "Skills", "Diff", "Themes",
-            "Plugins", "MCPs", "Auth", "Update", "Help", "Docs", "Exit" })
+        foreach (var label in new[] { "Session", "New", "Connect", "Models", "Agents", "Auto-compact", "Skills", "MCPs", "Plugins", "Diff", "Themes",
+            "Update", "Help", "Docs", "Exit" })
         {
             PlainOutput(writer).Should().Contain(label);
         }
@@ -2364,14 +2408,13 @@ public class ComposerBufferTests
     [InlineData("New", "/new")]
     [InlineData("Models", "/models")]
     [InlineData("Agents", "/agents")]
-    [InlineData("Compact", "/compact")]
     [InlineData("Auto-compact", "/autocompact")]
     [InlineData("Skills", "/skills")]
     [InlineData("Diff", "/diff")]
     [InlineData("Themes", "/themes")]
     [InlineData("Plugins", "/plugins")]
     [InlineData("MCPs", "/mcps")]
-    [InlineData("Auth", "/auth")]
+    [InlineData("Connect", "/connect")]
     [InlineData("Update", "/update")]
     [InlineData("Help", "/help")]
     [InlineData("Docs", ":docs")]
@@ -2397,10 +2440,34 @@ public class ComposerBufferTests
     }
 
     [Fact]
+    public void Settings_palette_rows_follow_requested_order_without_compact()
+    {
+        using var writer = new StringWriter();
+        var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(writer), Ansi = AnsiSupport.Yes });
+        console.Profile.Width = 110;
+        console.Profile.Height = 40;
+        var palette = new SettingsPalette();
+        string[] expected = ["/session", "/new", "/connect", "/models", "/agents", "/autocompact", "/skills", "/mcps", "/plugins", "/diff", "/themes", "/update", "/help", ":docs", "/exit"];
+        var commands = new List<string>();
+        for (var index = 0; index < expected.Length; index++)
+        {
+            var row = new SettingsPalette();
+            for (var move = 0; move < index; move++)
+            {
+                row.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false));
+            }
+            row.HandleKey(new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false));
+            commands.Add(row.Command!);
+        }
+        commands.Should().Equal(expected);
+        palette.Draw(console);
+        PlainOutput(writer).Should().NotContain("Compact");
+    }
+
+    [Fact]
     public void Settings_catalog_contains_only_requested_actions_and_dispatches_existing_workflows()
     {
-        string[] commands = ["/session", "/new", "/models", "/agents", "/compact", "/autocompact", "/skills", "/diff", "/themes",
-            "/plugins", "/mcps", "/auth", "/update", "/help", ":docs", "/exit"];
+        string[] commands = ["/session", "/new", "/connect", "/models", "/agents", "/autocompact", "/skills", "/mcps", "/plugins", "/diff", "/themes", "/update", "/help", ":docs", "/exit"];
         for (var index = 0; index < commands.Length; index++)
         {
             var palette = new SettingsPalette();

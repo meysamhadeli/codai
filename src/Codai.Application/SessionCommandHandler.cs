@@ -4,6 +4,7 @@ using Codai.Application.Inspection;
 using Codai.Configuration;
 using Codai.Core.Abstractions;
 using Codai.Core.Agents;
+using Codai.Core;
 using Codai.Core.Chat;
 using Codai.Core.IO;
 using Codai.Providers;
@@ -127,7 +128,12 @@ public sealed class SessionCommandHandler
 
             var choice = await _ui.ChooseAsync("Update Codai",
                 [new("Update", $"Install version {update.LatestVersion}", "update"),
-                 new("Skip", "Keep the current version", "skip")], cancellationToken).ConfigureAwait(false);
+                 new("Skip", "Keep the current version", "skip")], new SessionMenuOptions
+                 {
+                     Confirmation = true,
+                     Description = $"Codai {update.LatestVersion} is available. You are running {update.CurrentVersion}.\n" +
+                         "After installing, restart Codai to use the new version.",
+                 }, cancellationToken).ConfigureAwait(false);
             if (choice != "update")
             {
                 return;
@@ -138,7 +144,7 @@ public sealed class SessionCommandHandler
                 await _updater.InstallAsync(update.LatestVersion, token).ConfigureAwait(false);
                 return true;
             }, cancellationToken).ConfigureAwait(false);
-            _ui.WriteSuccess($"Codai {update.LatestVersion} installed. Restart Codai to use the new version.");
+            _ui.WriteSuccess($"Codai {update.LatestVersion} update queued. Restart Codai to use the new version.");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -416,7 +422,7 @@ public sealed class SessionCommandHandler
             while (true)
             {
                 var suggestions = ProviderCatalog.TryGet(current.Provider, out var provider)
-                    ? provider.SuggestedModels.Prepend(provider.DefaultModel) : [];
+                    ? provider.SuggestedModels.Prepend(provider.DefaultModel).Where(model => model.Length > 0) : [];
                 var items = recent.Concat(suggestions).Distinct(StringComparer.Ordinal)
                     .Select(name => new SessionMenuItem(name, current.Provider, "model:" + name)
                     {
@@ -465,7 +471,7 @@ public sealed class SessionCommandHandler
         }
         if (model.Any(char.IsWhiteSpace) || model.Any(char.IsControl) || model.Length > 256)
         {
-            _ui.WriteError("Use /models [model-id] without whitespace. Use /auth to change providers.");
+            _ui.WriteError("Use /models [model-id] without whitespace. Use /connect to change providers.");
             return;
         }
         _models.Set(_mode.Mode, current.Provider, model);
@@ -1250,11 +1256,7 @@ public sealed class SessionCommandHandler
         if (!string.IsNullOrWhiteSpace(query))
         {
             tasks = tasks
-                .Where(task =>
-                    task.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                    task.Request.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                    task.Status.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                    task.Mode.ToString().Contains(query, StringComparison.OrdinalIgnoreCase))
+                .Where(task => SearchText.Matches(query, task.Id, task.Request, task.Status.ToString(), task.Mode.ToString()))
                 .ToArray();
         }
 

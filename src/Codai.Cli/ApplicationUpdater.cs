@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Codai.Application.Abstractions;
 using Codai.Configuration;
@@ -7,12 +8,27 @@ using NuGet.Versioning;
 
 namespace Codai.Cli;
 
+/// <summary>Selects when <c>dotnet tool update</c> runs relative to the running Codai process.</summary>
+internal enum InstallMode
+{
+    /// <summary>Run the update now and wait for it to finish.</summary>
+    Immediate,
+
+    /// <summary>Hand the update to a detached helper that starts after this process exits.</summary>
+    AfterExit,
+}
+
 internal sealed class ApplicationUpdater : IApplicationUpdater, IDisposable
 {
+    private const string FeedUri = "https://api.nuget.org/v3/index.json";
+
     private readonly HttpClient _http;
     private readonly string _currentVersion;
     private readonly string? _toolDirectory;
     private readonly Func<ProcessStartInfo, CancellationToken, Task<(int ExitCode, string Error)>> _run;
+    private readonly InstallMode _mode;
+    private readonly Action<ProcessStartInfo> _launch;
+    private readonly int _processId;
     private readonly bool _ownsHttp;
     private string? _approvedVersion;
 
@@ -27,12 +43,17 @@ internal sealed class ApplicationUpdater : IApplicationUpdater, IDisposable
     }
 
     internal ApplicationUpdater(HttpClient http, string currentVersion, string baseDirectory,
-        Func<ProcessStartInfo, CancellationToken, Task<(int ExitCode, string Error)>>? run = null)
+        Func<ProcessStartInfo, CancellationToken, Task<(int ExitCode, string Error)>>? run = null,
+        InstallMode? mode = null, Action<ProcessStartInfo>? launch = null, int? processId = null)
     {
         _http = http;
         _currentVersion = currentVersion;
         _toolDirectory = FindToolDirectory(baseDirectory);
         _run = run ?? RunProcessAsync;
+        // Windows keeps the running tool's DLLs locked, so the store cannot be replaced while Codai runs.
+        _mode = mode ?? (OperatingSystem.IsWindows() ? InstallMode.AfterExit : InstallMode.Immediate);
+        _launch = launch ?? LaunchDetached;
+        _processId = processId ?? Environment.ProcessId;
     }
 
     public async Task<ApplicationUpdateInfo> CheckAsync(CancellationToken cancellationToken = default)
@@ -84,6 +105,13 @@ internal sealed class ApplicationUpdater : IApplicationUpdater, IDisposable
             throw new InvalidOperationException("Check for updates before installing the latest stable version.");
         }
         cancellationToken.ThrowIfCancellationRequested();
+        if (_mode == InstallMode.AfterExit)
+        {
+            _launch(BuildDeferredInstall(_processId, _toolDirectory, version, DeferredLogPath));
+            _approvedVersion = null;
+            return;
+        }
+
         var start = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false,
@@ -93,8 +121,7 @@ internal sealed class ApplicationUpdater : IApplicationUpdater, IDisposable
             CreateNoWindow = true,
             WorkingDirectory = Path.GetTempPath(),
         };
-        foreach (var argument in new[] { "tool", "update", "Codai", "--tool-path", _toolDirectory,
-            "--version", version, "--source", "https://api.nuget.org/v3/index.json", "--verbosity", "minimal" })
+        foreach (var argument in ToolUpdateArguments(_toolDirectory, version))
         {
             start.ArgumentList.Add(argument);
         }
@@ -116,6 +143,41 @@ internal sealed class ApplicationUpdater : IApplicationUpdater, IDisposable
             throw new InvalidOperationException($"dotnet tool update failed (exit {result.ExitCode}). {detail[..Math.Min(detail.Length, 1000)]}");
         }
         _approvedVersion = null;
+    }
+
+    internal static string DeferredLogPath => Path.Combine(Path.GetTempPath(), "codai-update.log");
+
+    private static string[] ToolUpdateArguments(string toolDirectory, string version) =>
+        ["tool", "update", "Codai", "--tool-path", toolDirectory, "--version", version, "--source", FeedUri, "--verbosity", "minimal"];
+
+    /// <summary>
+    /// Builds a hidden PowerShell helper that waits for <paramref name="processId"/> to exit, then runs the
+    /// same <c>dotnet tool update</c> command. Values are passed as an encoded command, so no shell quoting applies.
+    /// </summary>
+    internal static ProcessStartInfo BuildDeferredInstall(int processId, string toolDirectory, string version, string logPath)
+    {
+        static string Quote(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+        var arguments = string.Join(' ', ToolUpdateArguments(toolDirectory, version).Select(Quote));
+        var script = $"$ErrorActionPreference = 'Continue'\r\n" +
+            $"Wait-Process -Id {processId} -ErrorAction SilentlyContinue\r\n" +
+            $"& dotnet {arguments} *> {Quote(logPath)}\r\n";
+        var start = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetTempPath(),
+        };
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand",
+            Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        return start;
+    }
+
+    private static void LaunchDetached(ProcessStartInfo start)
+    {
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the update helper.");
     }
 
     internal static string? FindToolDirectory(string baseDirectory)

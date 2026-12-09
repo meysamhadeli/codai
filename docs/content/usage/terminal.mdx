@@ -39,7 +39,8 @@ terminals that do not support cursor-shape sequences keep their existing cursor.
 Selection menus hide the terminal cursor while browsing choices, so it does not
 cover the theme-colored selection arrow or leave a white block below the model
 list. Search and value-entry fields show the cursor while typing; closing a menu
-restores the chat cursor.
+restores the chat cursor. Search matches each whitespace-separated word independently,
+so `auto setting` finds a row whose title and description contain those words.
 
 Approvals, confirmations, clarification questions, and workspace trust use bordered
 decision boxes in the current CLI view. The conversation remains visible above the
@@ -160,7 +161,7 @@ separate, curated settings palette described under [Menus](#menus).
 | Command | Behavior |
 | --- | --- |
 | `/agents [agent|plan]` | Choose Agent execution or read-only Plan; applies immediately |
-| `/auth` | Authenticate and save a provider connection through guided setup; restart to apply |
+| `/connect` | Authenticate and save a provider connection through guided setup; restart to apply |
 | `/autocompact [auto\|tokens]` | Adjust automatic-compaction window; save and apply immediately |
 | `/compact [focus]` | Summarize older conversation turns, preserving recent turns and optional focus instructions |
 | `/diff` | Open a read-only working-tree/staged diff browser; requires shell access |
@@ -189,7 +190,7 @@ workflow or invoke its legacy colon form. Retired slash aliases such as `/mode`,
 Custom workflows and skills remain available under their own names.
 `/compact` and `/autocompact` are reserved built-ins; legacy `:compact` remains accepted.
 `/debug`, `/editor`, `/review`, `/status`, and `/variants` are no longer built-ins.
-`/auth` replaced `/connect`; `/connect` is not retained as an alias.
+`/connect` replaced `/auth`; `/auth` is not retained as an alias.
 
 This is command-level compatibility, not a complete OpenCode TUI port. `/move`
 is not implemented. Start another Codai process in the target directory to change projects.
@@ -216,6 +217,11 @@ After interruption, run `/update` again to check the installation before retryin
 
 After a successful update, restart Codai to run the new version; the current process
 and conversation remain open.
+
+On Windows, the running process locks its installed files, so Codai queues the
+installation: it starts a hidden helper that waits for the current process to exit,
+then runs the same update. Output is written to `%TEMP%\codai-update.log`. Start Codai
+again after the update finishes.
 Source builds, local manifest tools, and standalone builds can check for updates,
 but must be updated through their original installation method. Codai never updates
 an unrelated global tool on their behalf. Other hosts can supply
@@ -537,16 +543,15 @@ choices, and small approval dialogs keep all three decisions visible.
 | --- | --- | --- |
 | Suggested | Switch session | Continue saved conversation history |
 | Suggested | New | Confirm, archive current history, and start an empty conversation |
+| Suggested | Connect | Authenticate and save a provider connection for next startup |
 | Suggested | Switch model | Change the current mode's session model |
 | Session | Switch agent | Choose `agent` or read-only `plan` |
-| Session | Compact | Summarize the conversation through `/compact` |
 | Session | Auto-compact | Adjust the context window through `/autocompact` |
 | Session | Skills | Manage enabled skills with checkmarks and Enter toggles |
+| Session | MCPs | Toggle saved MCP availability; restart to apply |
+| Session | Plugins | Browse marketplaces, install trusted bundles, and uninstall installed bundles |
 | Session | View diff | Browse working-tree and staged changes |
 | Customization | Switch theme | Choose a terminal theme; apply only after Save |
-| Customization | Plugins | Browse marketplaces, install trusted bundles, and uninstall installed bundles |
-| Customization | MCPs | Toggle saved MCP availability; restart to apply |
-| Customization | Auth | Authenticate and save a provider connection for next startup |
 | System | Update | Check stable releases and offer an explicitly approved update |
 | System | Help | Show the slash-command reference |
 | System | Docs | Open published documentation in the default browser and print its URL |

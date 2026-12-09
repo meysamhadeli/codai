@@ -614,6 +614,48 @@ public class CliApplicationTests
         }
     }
 
+    [Theory]
+    [InlineData(ProviderCatalog.OpenAiCompatible)]
+    [InlineData(ProviderCatalog.AnthropicCompatible)]
+    public async Task Custom_endpoint_model_menu_lists_suggestions_without_a_blank_entry(string providerName)
+    {
+        var root = Directory.CreateTempSubdirectory("codai-custom-endpoint-");
+        try
+        {
+            var provider = ProviderCatalog.Get(providerName);
+            var ui = new FakeUserInterface();
+            ui.EnqueueChoice("provider");
+            ui.EnqueueChoice("local");
+            ui.EnqueueChoice(providerName);
+            ui.EnqueueValue("https://models.example.test/v1");
+            ui.EnqueueValue("codai-test-credential");
+            ui.EnqueueSelection(items =>
+            {
+                items.Should().NotContain(item => item.Value == "model:");
+                items.Should().Contain(item => item.Value == "model:" + provider.SuggestedModels[0]);
+                return "manual";
+            });
+            ui.EnqueueValue("codai-custom-model");
+            ui.EnqueueSelection(items =>
+            {
+                items.Select(item => item.Label).Should().Equal("Save", "Change model", "Cancel");
+                return "save";
+            });
+            var path = Path.Combine(root.FullName, ".codai.json");
+            var setup = new ConnectionSetupWorkflow(ui, new CodaiConfigurationManager(new PhysicalFileSystem()),
+                path, root.FullName, new AiProviderOptions(), (_, _, _, _) => Task.FromResult<IReadOnlyList<string>>([]));
+
+            (await setup.RunAsync()).Should().BeTrue();
+
+            var loaded = CodaiConfigurationLoader.Load(new(root.FullName), new TestEnvironment(new Dictionary<string, string?>()));
+            loaded.AiProviderConfig.Model.Should().Be("codai-custom-model");
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task Auth_rejects_credentials_over_remote_plain_http_without_discovery_or_save()
     {
@@ -1599,7 +1641,7 @@ public class CliApplicationTests
         exitCode.Should().Be(0);
         output.Lines.Should().Contain(line => line.Contains("/agents", StringComparison.Ordinal));
         output.Lines.Should().Contain(line => line.Contains("/models", StringComparison.Ordinal));
-        output.Lines.Should().Contain(line => line.Contains("/auth", StringComparison.Ordinal));
+        output.Lines.Should().Contain(line => line.Contains("/connect", StringComparison.Ordinal));
         output.Lines.Should().NotContain(line => line.Contains("/variants", StringComparison.Ordinal));
         output.Lines.Should().NotContain(line => line.Contains("/clear-token", StringComparison.Ordinal));
         output.Lines.Should().Contain(line => line.Contains("--continue", StringComparison.Ordinal));

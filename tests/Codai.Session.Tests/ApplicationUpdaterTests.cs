@@ -78,7 +78,7 @@ public sealed class ApplicationUpdaterTests
         {
             captured = start;
             return Task.FromResult((exitCode, "SDK diagnostic"));
-        });
+        }, InstallMode.Immediate);
         await updater.CheckAsync();
 
         var action = () => updater.InstallAsync("2.1.0");
@@ -98,6 +98,29 @@ public sealed class ApplicationUpdaterTests
             "https://api.nuget.org/v3/index.json", "--verbosity", "minimal");
         captured.WorkingDirectory.Should().Be(Path.GetTempPath());
         captured.RedirectStandardInput.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Windows_install_waits_for_running_process_to_exit_before_updating_the_store()
+    {
+        ProcessStartInfo? launched = null;
+        var toolBase = ToolBase();
+        using var http = Client("{\"versions\":[\"2.1.0\"]}");
+        using var updater = new ApplicationUpdater(http, "2.0.0", toolBase, (_, _) =>
+            throw new InvalidOperationException("Must not update while Codai is running"),
+            InstallMode.AfterExit, start => launched = start, processId: 4242);
+        await updater.CheckAsync();
+
+        await updater.InstallAsync("2.1.0");
+
+        launched.Should().NotBeNull();
+        var encoded = launched!.ArgumentList[^1];
+        var script = Encoding.Unicode.GetString(Convert.FromBase64String(encoded));
+        script.Should().Contain("Wait-Process -Id 4242");
+        script.Should().Contain("'tool' 'update' 'Codai' '--tool-path' '" + ApplicationUpdater.FindToolDirectory(toolBase)!.Replace("'", "''") + "'");
+        script.Should().Contain("'--version' '2.1.0'");
+        script.Should().Contain(ApplicationUpdater.DeferredLogPath);
+        launched.ArgumentList.Should().Contain("-EncodedCommand");
     }
 
     [Fact]

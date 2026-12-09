@@ -150,7 +150,10 @@ public sealed class ConnectionSetupWorkflow(
                         }
                         if (!discovered && provider!.WireFormat != ProviderWireFormat.AzureOpenAi)
                         {
-                            models.Add(provider.DefaultModel);
+                            if (provider.DefaultModel.Length > 0)
+                            {
+                                models.Add(provider.DefaultModel);
+                            }
                             models.AddRange(provider.SuggestedModels);
                         }
                         if (provider!.Name == current.Provider && IsModelIdentifier(current.Model))

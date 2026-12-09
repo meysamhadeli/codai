@@ -45,6 +45,15 @@ public sealed class PluginBrowserTests
     }
 
     [Fact]
+    public void Multi_word_search_matches_terms_across_label_and_description()
+    {
+        var browser = new PluginBrowser(Items);
+        Type(browser, "lookup context7");
+        browser.HandleKey(Key(ConsoleKey.Enter));
+        browser.Command.Should().Be("@plugins:install:context7");
+    }
+
+    [Fact]
     public void Space_stays_in_search_and_control_s_filters_marketplace()
     {
         var browser = new PluginBrowser(Items);
